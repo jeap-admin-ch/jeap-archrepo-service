@@ -25,8 +25,16 @@ public record ResultPage<T>(List<T> items,
      * {@code nextOffset} can never loop forever.
      */
     static <T> ResultPage<T> of(List<T> items, long total, long offset, int limit, Source source) {
+        return new ResultPage<>(items, total, offset, limit, nextOffset(items, total, offset), source);
+    }
+
+    static Long nextOffset(List<?> items, long total, long offset) {
         long end = offset + items.size();
-        Long nextOffset = !items.isEmpty() && end < total ? end : null;
-        return new ResultPage<>(items, total, offset, limit, nextOffset, source);
+        return !items.isEmpty() && end < total ? end : null;
+    }
+
+    /** The entries of the page starting at {@code offset}. */
+    static <T> List<T> slice(List<T> all, long offset, int limit) {
+        return all.stream().skip(offset).limit(limit).toList();
     }
 }

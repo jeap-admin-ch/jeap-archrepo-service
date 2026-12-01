@@ -1,5 +1,6 @@
 package ch.admin.bit.jeap.archrepo.mcp;
 
+import ch.admin.bit.jeap.archrepo.mcp.tools.ArchRepoMcpIntegrationTools;
 import ch.admin.bit.jeap.archrepo.mcp.tools.ArchRepoMcpTools;
 import ch.admin.bit.jeap.mcp.config.McpProperties;
 import ch.admin.bit.jeap.mcp.test.McpTestClient;
@@ -45,7 +46,9 @@ class ArchRepoMcpOpenAccessIT extends McpIntegrationTestBase {
         McpSyncClient client = connectAnonymously();
         try {
             assertThat(client.listTools().tools()).extracting(McpSchema.Tool::name).containsExactlyInAnyOrder(
-                    ArchRepoMcpTools.FIND_SYSTEMS, ArchRepoMcpTools.GET_SYSTEM, ArchRepoMcpTools.GET_COMPONENT);
+                    ArchRepoMcpTools.FIND_SYSTEMS, ArchRepoMcpTools.GET_SYSTEM, ArchRepoMcpTools.GET_COMPONENT,
+                    ArchRepoMcpIntegrationTools.GET_DEPENDENCIES, ArchRepoMcpIntegrationTools.GET_INTERFACES,
+                    ArchRepoMcpIntegrationTools.GET_DATA_MODELS);
 
             assertThat(call(client, ArchRepoMcpTools.FIND_SYSTEMS, Map.of()).isError()).isFalse();
             // Reaching the tool is what counts here: an unknown name is a business error, not FORBIDDEN
@@ -53,6 +56,12 @@ class ArchRepoMcpOpenAccessIT extends McpIntegrationTestBase {
                     .isEqualTo("SYSTEM_NOT_FOUND");
             assertThat(call(client, ArchRepoMcpTools.GET_COMPONENT, Map.of("component", "unknown")).errorCode())
                     .isEqualTo("COMPONENT_NOT_FOUND");
+            // get_data_models included, by team decision, although the REST APIs serve schemas only with a role
+            for (String tool : new String[]{ArchRepoMcpIntegrationTools.GET_DEPENDENCIES,
+                    ArchRepoMcpIntegrationTools.GET_INTERFACES, ArchRepoMcpIntegrationTools.GET_DATA_MODELS}) {
+                assertThat(call(client, tool, Map.of("system", "unknown")).errorCode()).as(tool)
+                        .isEqualTo("SYSTEM_NOT_FOUND");
+            }
         } finally {
             client.closeGracefully();
         }

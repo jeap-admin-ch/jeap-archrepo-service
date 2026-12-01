@@ -101,12 +101,15 @@ class ArchRepoMcpToolsIT extends McpIntegrationTestBase {
     }
 
     @Test
-    void listTools_publishesTheThreeToolsAsReadOnly_withTheirParameters() {
+    void listTools_publishesTheSystemAndComponentToolsAsReadOnly_withTheirParameters() {
         try (McpTestClient client = connect(tokens.withRoles(READ_ROLE))) {
             Map<String, McpSchema.Tool> tools = new HashMap<>();
             client.listTools().forEach(tool -> tools.put(tool.name(), tool));
 
-            assertThat(tools).containsOnlyKeys("find_systems", "get_system", "get_component");
+            // The integration tools are covered by ArchRepoMcpIntegrationToolsIT
+            assertThat(tools).containsOnlyKeys("find_systems", "get_system", "get_component",
+                    "get_dependencies", "get_interfaces", "get_data_models");
+            tools.keySet().retainAll(List.of("find_systems", "get_system", "get_component"));
             assertThat(schemaProperties(tools.get("find_systems")))
                     .containsOnlyKeys("query", "team", "componentName", "offset", "limit");
             assertThat(requiredParameters(tools.get("find_systems"))).isEmpty();

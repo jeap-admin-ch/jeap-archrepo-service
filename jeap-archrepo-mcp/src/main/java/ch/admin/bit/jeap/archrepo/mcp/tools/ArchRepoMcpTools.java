@@ -1,35 +1,24 @@
 package ch.admin.bit.jeap.archrepo.mcp.tools;
 
-import ch.admin.bit.jeap.mcp.McpErrorCode;
-import ch.admin.bit.jeap.mcp.McpToolException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.QueryTimeoutException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.TransactionException;
-import org.springframework.transaction.TransactionTimedOutException;
 
-import java.util.function.Supplier;
-
-import static ch.admin.bit.jeap.archrepo.mcp.tools.ToolErrorCodes.SOURCE_UNAVAILABLE;
+import static ch.admin.bit.jeap.archrepo.mcp.tools.ToolCalls.fromSource;
 
 /**
  * MCP tools reading the systems and components of the architecture model.
  * <p>
- * Function authorization: open to every caller while {@code jeap.mcp.security.anonymous-access} is on, which is the
- * module's default (see {@link McpAccess}) - the tools then serve no more than the public {@code GET /api/model}.
- * With it off, the semantic role {@code <system-name>_@architecture-model_#read}, the role of the docs API. There is
- * deliberately no data authorization per system: like the docs API, every authorized caller may read the whole
- * architecture model.
+ * Function authorization: {@link McpToolAccess} - open to every caller while
+ * {@code jeap.mcp.security.anonymous-access} is on, which is the module's default (see {@link McpAccess}): these tools
+ * then serve no more than the public {@code GET /api/model}. With it off, the semantic role
+ * {@code <system-name>_@architecture-model_#read}, the role of the docs API. There is deliberately no data
+ * authorization per system: like the docs API, every authorized caller may read the whole architecture model.
  */
 @Component
-@PreAuthorize("@" + McpAccess.BEAN_NAME + ".anonymous or hasRole('architecture-model', 'read')")
+@McpToolAccess
 @RequiredArgsConstructor
-@Slf4j
 public class ArchRepoMcpTools {
 
     public static final String FIND_SYSTEMS = "find_systems";
@@ -118,23 +107,5 @@ public class ArchRepoMcpTools {
         String componentRef = ToolParameters.required("component", component);
         String systemRef = ToolParameters.optional("system", system);
         return fromSource(() -> queries.getComponent(componentRef, systemRef));
-    }
-
-    /**
-     * Tells failures to read the architecture model apart from missing data and from unexpected errors. A query
-     * cancelled at its timeout (see {@link QueryTimeouts}) is reported like an exceeded tool deadline.
-     */
-    private static <T> T fromSource(Supplier<T> query) {
-        try {
-            return query.get();
-        } catch (QueryTimeoutException | TransactionTimedOutException e) {
-            log.warn("An architecture model query exceeded its timeout during an MCP tool call", e);
-            throw new McpToolException(McpErrorCode.TIMEOUT.name(),
-                    "The query took too long. Narrow the filters and try again.");
-        } catch (DataAccessException | TransactionException e) {
-            log.warn("Reading the architecture model failed during an MCP tool call", e);
-            throw new McpToolException(SOURCE_UNAVAILABLE,
-                    "The architecture model is currently not available. The call can be retried later.");
-        }
     }
 }

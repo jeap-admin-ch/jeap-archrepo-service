@@ -1,5 +1,6 @@
 package ch.admin.bit.jeap.archrepo.mcp;
 
+import ch.admin.bit.jeap.archrepo.mcp.tools.ArchRepoMcpIntegrationTools;
 import ch.admin.bit.jeap.archrepo.mcp.tools.ArchRepoMcpTools;
 import ch.admin.bit.jeap.mcp.test.McpTestClient;
 import ch.admin.bit.jeap.mcp.test.McpTestTokens;
@@ -104,8 +105,13 @@ class ArchRepoMcpProtectedAccessIT extends McpIntegrationTestBase {
         // The client's POSTs carry no CSRF token: on the CSRF-protected jEAP default chain they would be a 403
         try (McpTestClient client = connect(tokens.withRoles(READ_ROLE))) {
             assertThat(client.listTools()).extracting(McpSchema.Tool::name).containsExactlyInAnyOrder(
-                    ArchRepoMcpTools.FIND_SYSTEMS, ArchRepoMcpTools.GET_SYSTEM, ArchRepoMcpTools.GET_COMPONENT);
+                    ArchRepoMcpTools.FIND_SYSTEMS, ArchRepoMcpTools.GET_SYSTEM, ArchRepoMcpTools.GET_COMPONENT,
+                    ArchRepoMcpIntegrationTools.GET_DEPENDENCIES, ArchRepoMcpIntegrationTools.GET_INTERFACES,
+                    ArchRepoMcpIntegrationTools.GET_DATA_MODELS);
             assertThat(client.call(ArchRepoMcpTools.FIND_SYSTEMS).isError()).isFalse();
+            // Reaching the tool is what counts: an unknown system is a business error, not FORBIDDEN
+            assertThat(client.call(ArchRepoMcpIntegrationTools.GET_DATA_MODELS, Map.of("system", "unknown")).errorCode())
+                    .isEqualTo("SYSTEM_NOT_FOUND");
         }
     }
 
@@ -118,7 +124,10 @@ class ArchRepoMcpProtectedAccessIT extends McpIntegrationTestBase {
             Map<String, Map<String, Object>> calls = Map.of(
                     ArchRepoMcpTools.FIND_SYSTEMS, Map.of(),
                     ArchRepoMcpTools.GET_SYSTEM, Map.of("system", "any"),
-                    ArchRepoMcpTools.GET_COMPONENT, Map.of("component", "any"));
+                    ArchRepoMcpTools.GET_COMPONENT, Map.of("component", "any"),
+                    ArchRepoMcpIntegrationTools.GET_DEPENDENCIES, Map.of("system", "any"),
+                    ArchRepoMcpIntegrationTools.GET_INTERFACES, Map.of("system", "any"),
+                    ArchRepoMcpIntegrationTools.GET_DATA_MODELS, Map.of("system", "any"));
             calls.forEach((tool, arguments) -> {
                 McpTestClient.ToolResult result = client.call(tool, arguments);
                 assertThat(result.isError()).as(tool).isTrue();

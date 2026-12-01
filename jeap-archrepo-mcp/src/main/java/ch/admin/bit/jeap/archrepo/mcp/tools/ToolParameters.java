@@ -65,6 +65,15 @@ final class ToolParameters {
         return UUID_PATTERN.matcher(value).matches() ? Optional.of(UUID.fromString(value)) : Optional.empty();
     }
 
+    /**
+     * The tools about interfaces, dependencies and data models are asked about a system or a component, never both.
+     */
+    static void requireExactlyOneSubject(String system, String component) {
+        if ((system == null) == (component == null)) {
+            throw invalid("Pass exactly one of the parameters 'system' and 'component'.");
+        }
+    }
+
     static McpToolException invalid(String message) {
         return new McpToolException(INVALID_PARAMETER, message);
     }
