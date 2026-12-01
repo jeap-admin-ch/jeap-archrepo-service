@@ -102,6 +102,21 @@ The docs API is always active; it has no property of its own.
 | ------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `jeap.security.oauth2.resourceserver.system-name` | yes      | -       | Activates semantic authorization, without which the docs API's role cannot be evaluated. **The service refuses to start without it** |
 
+## MCP server
+
+See [MCP server](mcp.md).
+
+The MCP server is active as soon as the optional module `jeap-archrepo-mcp` is on the classpath. It is configured
+with the jEAP security starter (`jeap.security.oauth2.resourceserver.*`, including the `system-name` the docs API
+requires anyway), the jEAP MCP starter (`jeap.mcp.*`) and Spring AI (`spring.ai.mcp.server.*`, with defaults
+contributed by the module - see [Defaults](mcp.md#defaults)).
+
+| Property                                  | Required | Default | Description                                                                                                       |
+| ----------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `jeap.mcp.security.resource-uri`          | yes      | -       | The external URL of the MCP endpoint, including the context path, e.g. `https://archrepo.example.ch/my-archrepo-service/mcp` |
+| `jeap.mcp.security.anonymous-access`      | no       | `true`  | Whether the tools are open to every caller, without a token. `false` requires the role `architecture-model` / `read` - see [Security](mcp.md#security). The module's default; the starter's own is `false` |
+| `jeap.archrepo.mcp.query-timeout-seconds` | no       | `4`     | Transaction timeout of the tool queries, which becomes their statement timeout; keep it below the tool timeouts   |
+
 ## Importers
 
 Each importer activates itself when its configuration is present - see [Importers](importers.md).
@@ -172,3 +187,4 @@ spring:
 - [Importers](importers.md) - what each importer contributes
 - [Operations](operations.md) - what the schedules actually do, and what else the runtime needs
 - [Security](security.md) - authentication and roles
+- [MCP server](mcp.md) - the optional tools for AI agents

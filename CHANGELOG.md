@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [18.9.0] - 2026-12-01
+
+### Added
+- Opt-in module `jeap-archrepo-mcp`: an MCP server built on the jEAP MCP starter, with the tools `find_systems`,
+  `get_system` and `get_component` for AI agents to search and read the systems and components of the model,
+  with stable ids, their source and the time of the last model update. Open to every caller for now
+  (`jeap.mcp.security.anonymous-access: true`, serving no more than the public `GET /api/model`); set it to `false`
+  to require the role `architecture-model` / `read`.
+
 ## [18.8.0] - 2026-11-26
 
 ### Dependencies

@@ -101,6 +101,22 @@ starts. The database user therefore needs permission to create tables in its sch
    See [API](api.md) for the job endpoints and [Operations](operations.md) for the rest of the manual
    maintenance.
 
+## Optional: the MCP server for AI agents
+
+Add `jeap-archrepo-mcp` next to `jeap-archrepo-instance` to let AI agents search and read the systems and
+components of the model via the Model Context Protocol. It needs the external URL of its endpoint; for now its tools
+are open to every caller, like `GET /api/model`:
+
+```yaml
+jeap:
+  mcp:
+    security:
+      resource-uri: https://archrepo.example.com/my-archrepo-service/mcp
+```
+
+See [MCP server](mcp.md) for the tools, the routing, how to connect a client, and how to require the role
+`<system-name>_@architecture-model_#read` instead.
+
 ## Related
 
 - [Concepts](concepts.md) - what the arch repo is for, and the conventions an instance has to follow
@@ -110,3 +126,4 @@ starts. The database user therefore needs permission to create tables in its sch
 - [Configuration](configuration.md) - every property
 - [Security](security.md) - authentication and the semantic roles
 - [API](api.md) - the REST API
+- [MCP server](mcp.md) - the optional tools for AI agents

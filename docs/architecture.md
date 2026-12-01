@@ -21,6 +21,8 @@ flowchart TB
     JPA --> PG[("PostgreSQL")]
     PG --> REST["REST APIs"]
     REST --> DOC["jEAP Doc Service"]
+    PG --> MCP["MCP server (optional)"]
+    MCP --> AGENT["AI agents"]
 ```
 
 The Doc Service reads architecture inventory through the OAuth2-protected Docs API and accesses the Reaction Observer
@@ -36,6 +38,7 @@ directly using OAuth2. The Arch Repo Service does not call the Reaction Observer
 | `jeap-archrepo-importer-*`     | One module per source, each activating itself only when its configuration is present                                                                                          |
 | `jeap-archrepo-dbschema-model` | The `DatabaseSchema` record - the format components push their schema in                                                                                                      |
 | `jeap-archrepo-web`            | The `@SpringBootApplication`, the REST controllers, the security configuration and the scheduled jobs                                                                         |
+| `jeap-archrepo-mcp`            | Optional: the [MCP server](mcp.md) with read-only tools over the model for AI agents, built on the jEAP MCP starter; active when on the classpath                            |
 | `jeap-archrepo-test`           | Test support and the Pact contract test base classes, for instances                                                                                                           |
 | `jeap-archrepo-instance`       | A `pom`-packaged aggregator pulling `web` and `test` together for a deployment                                                                                                |
 

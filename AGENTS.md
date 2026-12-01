@@ -86,6 +86,31 @@ The Doc Service reads the model through the OAuth2-protected `/docs-api` endpoin
 or publishes documentation to Confluence. Existing Confluence pages are deliberately left stale for one week after
 deployment, then removed manually.
 
+### MCP server for AI agents (`jeap-archrepo-mcp`, opt-in)
+
+An optional module, active when on the classpath and deliberately **not** pulled in by `jeap-archrepo-instance`
+(the jEAP MCP starter makes `jeap.mcp.security.resource-uri` mandatory). It publishes read-only tools
+(`find_systems`, `get_system`, `get_component`) on `/mcp` via `jeap-spring-boot-mcp-starter`, modelled on
+`jeap-deploymentlog-mcp`. Conventions:
+
+- `ArchRepoMcpEnvironmentPostProcessor` contributes the Spring AI / starter defaults (SYNC, STATELESS, timeouts,
+  concurrency limits) at lowest precedence - not a `@PropertySource`, which would load too late for Spring AI.
+- Every tool needs an explicit `@PreAuthorize` (the starter fails the startup otherwise). `ArchRepoMcpTools` carries
+  `@archRepoMcpAccess.anonymous or hasRole('architecture-model', 'read')` on the class: **open by default** - the
+  module sets the starter's `jeap.mcp.security.anonymous-access` to `true`, and `McpAccess` reads the same property -
+  and the docs API's role once an instance sets it to `false`. One property for the endpoint and the tools.
+- The queries in `ArchitectureQueries` are `@TransactionalReadReplica` with a timeout: tools run on a separate
+  virtual thread, so lazy associations must be mapped inside that transaction. Resolve systems with
+  `ArchitectureModel.findSystem` (a name wins over an alias) and never return undeployed components.
+- Results carry stable ids (the entity UUIDs) next to the names, and a `source` with `modelUpdatedAt`, the last
+  completed run of `SchedulerRunRepository.MODEL_UPDATE_JOB`.
+- Business errors are thrown as `McpToolException` with a code from `ToolErrorCodes`; never return an error result.
+- Its integration tests (`McpIntegrationTestBase`) run on a fixed port and under a context path, because the test
+  JWKS is served by the application itself. Each IT class registers a port of its own with `serveOn(...)`: the
+  open and the protected configuration are separate cached contexts that run side by side.
+
+User documentation: `docs/mcp.md`.
+
 ### Configuration prefixes
 
 - `archrepo-config` → `ArchRepoConfigProperties` (the `environment` enum, passed to every importer to filter
@@ -93,6 +118,8 @@ deployment, then removed manually.
 - `archrepo.update-schedule` → the model-update cron.
 - Per-importer prefixes (e.g. `messages.message-contract-service-uri`, the prometheus host lists) gate importer
   activation.
+- `jeap.mcp.*` (jEAP MCP starter), `spring.ai.mcp.server.*` and `jeap.archrepo.mcp.query-timeout-seconds` → the
+  optional MCP server.
 
 ## Testing patterns
 

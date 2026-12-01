@@ -43,7 +43,7 @@ public class UpdateService {
     @PostConstruct
     void init() {
         updateModelRunTracker = new SchedulerRunTracker(
-                "update-model",
+                SchedulerRunRepository.MODEL_UPDATE_JOB,
                 "archrepo_model_update_last_run_from",
                 schedulerRunRepository,
                 meterRegistry);

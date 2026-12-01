@@ -8,6 +8,17 @@ Which one applies depends only on the path.
 | `/api/**`                                                   | `WebSecurityConfig.apiSecurityFilterChain`, `@Order(100)`       | HTTP basic, one shared technical user | A role for writing endpoints; several read endpoints are public |
 | everything else, i.e. `/external-api/**` and `/docs-api/**` | the jEAP security starter's resource-server chain, ordered last | OAuth2 bearer token                   | **Semantic roles**, checked per endpoint                        |
 
+With the optional [MCP server](mcp.md) module, a third chain sits between the two: the jEAP MCP starter's chain for
+`/mcp` and the protected resource metadata at `/.well-known/oauth-protected-resource`, ordered at
+`LOWEST_PRECEDENCE - 100`. It authenticates with an OAuth2 bearer token like the jEAP chain, but statelessly and
+without CSRF protection, since MCP clients only send a bearer token and expect a `401` challenge to start their OAuth
+flow. Neither of the other two chains is changed by it.
+
+For now the MCP tools are **open**: the module sets `jeap.mcp.security.anonymous-access: true`, so requests without
+a token reach the tools, which permit every caller - they serve no more than the public `GET /api/model` below. A
+token that is present is still validated. With `jeap.mcp.security.anonymous-access: false`, the tools require the
+semantic role `architecture-model` / `read`. See [MCP server](mcp.md#security).
+
 Two `POST`s are cut out of the basic-auth chain when they carry a bearer token, so that a pushing pipeline can use
 whichever credential it has - but only one of them really accepts both:
 
@@ -52,7 +63,7 @@ A semantic role resolves to `<system-name>_@<resource>_#<operation>`, where `<sy
 | `openapidoc`               | `write`   | Pushing an OpenAPI spec, when authenticated with a bearer token                                                              |
 | `database-schema`          | `write`   | Pushing a database schema                                                                                                    |
 | `external-database-schema` | `read`    | Reading a database schema over `/external-api/dbschemas`                                                                     |
-| `architecture-model`       | `read`    | **Every** resource of the [docs API](docs-api.md). There is no public and no merely authenticated resource under `/docs-api` |
+| `architecture-model`       | `read`    | **Every** resource of the [docs API](docs-api.md). There is no public and no merely authenticated resource under `/docs-api`. Also every tool of the optional [MCP server](mcp.md), once `jeap.mcp.security.anonymous-access` is `false` |
 
 So an instance whose `system-name` is `my-system` grants its pushing pipeline
 `my-system_@openapidoc_#write` and `my-system_@database-schema_#write`.
@@ -85,6 +96,7 @@ recently written systems and teams before configuration becomes authoritative.
 ## Related
 
 - [Docs API](docs-api.md) - the API that requires the `architecture-model` role
+- [MCP server](mcp.md) - the tools for AI agents, open for now, or with the same role
 - [Configuration](configuration.md) - where the properties live
 - [API](api.md) - which endpoint sits behind which mechanism
 - [Getting started](getting-started.md) - the minimal instance configuration

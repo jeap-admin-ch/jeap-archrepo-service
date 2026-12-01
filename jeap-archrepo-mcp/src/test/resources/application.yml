@@ -1,0 +1,51 @@
+# Runs like an instance: under a context path, so the MCP endpoint is /archrepo/mcp and the OAuth discovery has to
+# carry the context path as well.
+server:
+  servlet:
+    context-path: /archrepo
+spring:
+  application:
+    name: archrepo-mcp-test
+  autoconfigure:
+    # Test the real authentication instead of the permit-all chain of the jEAP security test starter
+    exclude: ch.admin.bit.jeap.security.test.resource.configuration.PermitAllWebSecurityConfiguration
+  flyway:
+    locations: classpath:db/migration/common
+    default-schema: data
+  jpa:
+    database: postgresql
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        default_schema: data
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    # url, username and password come from the PostgreSQL container - see McpIntegrationTestBase
+    hikari:
+      schema: data
+archrepo:
+  openapi-base-url: "https://base-url"
+  update-schedule: "-"
+  api:
+    secret: "{noop}secret"
+archrepo-config:
+  environment: dev
+pactbroker:
+  url: "https://foo.bar"
+
+jeap:
+  web:
+    tls:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        system-name: testsystem
+        authorization-server:
+          # The issuer of the tokens of jeap-spring-boot-mcp-starter-test; the JWK set URI is set per test run
+          issuer: http://localhost/auth
+  mcp:
+    security:
+      resource-uri: http://localhost/archrepo/mcp

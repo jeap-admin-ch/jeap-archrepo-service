@@ -5,7 +5,7 @@ components exist, who owns them, which messages they exchange and which REST API
 declared in Git configuration, including systems not yet deployed. Deployment logs, metrics, the message type registry
 and the Pact broker supply the observed architecture; components push OpenAPI specs and database schemas.
 The service reconciles these inputs into one model in PostgreSQL and exposes it over REST, including the
-OAuth2-protected Docs API consumed by the jEAP Doc Service.
+OAuth2-protected Docs API consumed by the jEAP Doc Service, and optionally to AI agents through an MCP server.
 
 The Doc Service also accesses the Reaction Observer directly using OAuth2; Arch Repo does not call the Reaction Observer.
 
@@ -22,6 +22,8 @@ flowchart LR
     M --> DB[("PostgreSQL")]
     DB --> A["REST APIs"]
     A --> D["jEAP Doc Service"]
+    DB --> X["MCP server (optional)"]
+    X --> G["AI agents"]
 ```
 
 The new architecture documentation is available from the jEAP Doc Service.
@@ -37,6 +39,7 @@ The new architecture documentation is available from the jEAP Doc Service.
 | [Importers](docs/importers.md)                             | The importer plugin extension point and the importers that ship with the library |
 | [API](docs/api.md)                                         | The REST API: the model, OpenAPI specs, database schemas and jobs                |
 | [Docs API](docs/docs-api.md)                               | The segregated read API over the model, for the jEAP Doc Service                 |
+| [MCP server](docs/mcp.md)                                  | The optional tools for AI agents, and how to add them to an agent marketplace    |
 | [Operations](docs/operations.md)                           | The scheduled jobs, monitoring, and the maintenance that stays manual            |
 | [Configuration](docs/configuration.md)                     | All configuration properties, with their defaults                                |
 | [Security](docs/security.md)                               | The two authentication mechanisms and the semantic roles                         |
