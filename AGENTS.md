@@ -89,19 +89,27 @@ deployment, then removed manually.
 ### MCP server for AI agents (`jeap-archrepo-mcp`, opt-in)
 
 An optional module, active when on the classpath and deliberately **not** pulled in by `jeap-archrepo-instance`
-(the jEAP MCP starter makes `jeap.mcp.security.resource-uri` mandatory). It publishes read-only tools
-(`find_systems`, `get_system`, `get_component`) on `/mcp` via `jeap-spring-boot-mcp-starter`, modelled on
-`jeap-deploymentlog-mcp`. Conventions:
+(the jEAP MCP starter makes `jeap.mcp.security.resource-uri` mandatory). It publishes read-only tools on `/mcp` via
+`jeap-spring-boot-mcp-starter`, modelled on `jeap-deploymentlog-mcp`: `find_systems`, `get_system`, `get_component`
+(`ArchRepoMcpTools`) and `get_dependencies`, `get_interfaces`, `get_data_models` (`ArchRepoMcpIntegrationTools`,
+each about a system or a component, see `Subject`). Conventions:
 
 - `ArchRepoMcpEnvironmentPostProcessor` contributes the Spring AI / starter defaults (SYNC, STATELESS, timeouts,
   concurrency limits) at lowest precedence - not a `@PropertySource`, which would load too late for Spring AI.
-- Every tool needs an explicit `@PreAuthorize` (the starter fails the startup otherwise). `ArchRepoMcpTools` carries
-  `@archRepoMcpAccess.anonymous or hasRole('architecture-model', 'read')` on the class: **open by default** - the
-  module sets the starter's `jeap.mcp.security.anonymous-access` to `true`, and `McpAccess` reads the same property -
-  and the docs API's role once an instance sets it to `false`. One property for the endpoint and the tools.
-- The queries in `ArchitectureQueries` are `@TransactionalReadReplica` with a timeout: tools run on a separate
-  virtual thread, so lazy associations must be mapped inside that transaction. Resolve systems with
-  `ArchitectureModel.findSystem` (a name wins over an alias) and never return undeployed components.
+- Every tool needs an explicit `@PreAuthorize` (the starter fails the startup otherwise). Each tool class carries
+  the meta-annotation `@McpToolAccess` = `@archRepoMcpAccess.anonymous or hasRole('architecture-model', 'read')`:
+  **open by default** - the module sets the starter's `jeap.mcp.security.anonymous-access` to `true`, and
+  `McpAccess` reads the same property - and the docs API's role once an instance sets it to `false`. One property
+  for the endpoint and the tools. Open includes `get_data_models`, which serves database table structures the REST
+  APIs only serve with a role - a team decision; the REST APIs stay unchanged.
+- The query classes (`ArchitectureQueries`, `DependencyQueries`, `InterfaceQueries`, `DataModelQueries`) are
+  `@TransactionalReadReplica` with a timeout: tools run on a separate virtual thread, so lazy associations must be
+  mapped inside that transaction. Resolve systems and components through `ModelLookup` (systems via
+  `ArchitectureModel.findSystem`, so a name wins over an alias), never return undeployed components, and compare
+  lazily loaded entities by id, not `equals`.
+- Dependencies are always served in dependency direction (consumer depends on provider); the model stores a command
+  with the sender as provider, which `Dependency.of` turns around. Partitioned tables are reduced by
+  `PartitionedTables`, a port of the jEAP Doc Service's rule - keep the two in step.
 - Results carry stable ids (the entity UUIDs) next to the names, and a `source` with `modelUpdatedAt`, the last
   completed run of `SchedulerRunRepository.MODEL_UPDATE_JOB`.
 - Business errors are thrown as `McpToolException` with a code from `ToolErrorCodes`; never return an error result.

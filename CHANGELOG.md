@@ -10,9 +10,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - Opt-in module `jeap-archrepo-mcp`: an MCP server built on the jEAP MCP starter, with the tools `find_systems`,
   `get_system` and `get_component` for AI agents to search and read the systems and components of the model,
-  with stable ids, their source and the time of the last model update. Open to every caller for now
-  (`jeap.mcp.security.anonymous-access: true`, serving no more than the public `GET /api/model`); set it to `false`
-  to require the role `architecture-model` / `read`.
+  with stable ids, their source and the time of the last model update.
+- MCP tools `get_dependencies`, `get_interfaces` and `get_data_models` for a system or a component: its incoming,
+  outgoing and internal REST, event and command dependencies (consumer and provider always in dependency direction,
+  with explicit roles), the REST endpoints it provides and the events and commands it takes part in, and its
+  database tables (partitions reduced to one entry, Flyway and ShedLock tables left out) and message payload schemas
+  in their relevant versions. Paginated, with stable ids.
+- The MCP tools are open to every caller for now (`jeap.mcp.security.anonymous-access: true`), including
+  `get_data_models`, which thereby serves database table structures the REST APIs only serve with a role. Set it to
+  `false` to require the role `architecture-model` / `read` for all tools.
 
 ## [18.8.0] - 2026-11-26
 

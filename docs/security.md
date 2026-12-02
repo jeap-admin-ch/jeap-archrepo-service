@@ -14,10 +14,12 @@ With the optional [MCP server](mcp.md) module, a third chain sits between the tw
 without CSRF protection, since MCP clients only send a bearer token and expect a `401` challenge to start their OAuth
 flow. Neither of the other two chains is changed by it.
 
-For now the MCP tools are **open**: the module sets `jeap.mcp.security.anonymous-access: true`, so requests without
-a token reach the tools, which permit every caller - they serve no more than the public `GET /api/model` below. A
-token that is present is still validated. With `jeap.mcp.security.anonymous-access: false`, the tools require the
-semantic role `architecture-model` / `read`. See [MCP server](mcp.md#security).
+For now the MCP tools are **open**, by team decision: the module sets `jeap.mcp.security.anonymous-access: true`, so
+requests without a token reach the tools, which permit every caller. Most of what they serve is public below anyway
+(the model, relations, REST endpoints, OpenAPI specs); `get_data_models`, however, serves the table structures of the
+database schemas, which `/external-api/dbschemas` and the docs API only serve with a role. A token that is present is
+still validated. With `jeap.mcp.security.anonymous-access: false`, all tools require the semantic role
+`architecture-model` / `read`. See [MCP server](mcp.md#security).
 
 Two `POST`s are cut out of the basic-auth chain when they carry a bearer token, so that a pushing pipeline can use
 whichever credential it has - but only one of them really accepts both:

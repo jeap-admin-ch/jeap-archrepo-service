@@ -16,14 +16,13 @@ final class Subject {
 
     private final System system;
     private final SystemComponent component;
-    private final List<SystemComponent> components;
     private final Set<String> componentKeys;
 
     private Subject(System system, SystemComponent component) {
         this.system = system;
         this.component = component;
-        this.components = component != null ? List.of(component) : system.getSystemComponents();
-        this.componentKeys = components.stream().map(c -> ModelLookup.key(c.getName())).collect(Collectors.toSet());
+        List<SystemComponent> covered = component != null ? List.of(component) : system.getSystemComponents();
+        this.componentKeys = covered.stream().map(c -> ModelLookup.key(c.getName())).collect(Collectors.toSet());
     }
 
     /**
@@ -40,14 +39,6 @@ final class Subject {
         return new Subject(ModelLookup.system(model, system), null);
     }
 
-    static Subject of(System system) {
-        return new Subject(system, null);
-    }
-
-    static Subject of(SystemComponent component) {
-        return new Subject(component.getParent(), component);
-    }
-
     boolean isSystem() {
         return component == null;
     }
@@ -55,11 +46,6 @@ final class Subject {
     /** The system, or the system of the component. */
     System system() {
         return system;
-    }
-
-    /** The deployed components the subject stands for. */
-    List<SystemComponent> components() {
-        return components;
     }
 
     /** Whether the component of this name - as relations and contracts refer to components - is part of the subject. */
