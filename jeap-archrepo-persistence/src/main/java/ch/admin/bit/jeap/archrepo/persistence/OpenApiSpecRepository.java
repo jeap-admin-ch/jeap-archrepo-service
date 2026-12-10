@@ -15,7 +15,7 @@ public interface OpenApiSpecRepository extends JpaRepository<OpenApiSpec, UUID> 
 
     Optional<OpenApiSpec> findByProvider(SystemComponent provider);
 
-    @Query("select s.definingSystem.name as system, s.provider.name as component, s.version as version from OpenApiSpec s")
+    @Query("select s.definingSystem.name as system, s.provider.name as component, s.version as version from OpenApiSpec s where s.provider.undeployed = false")
     List<ApiDocVersion> getApiDocVersions();
 
     @Query("select serverUrl as serverUrl, version as version, createdAt as createdAt, modifiedAt as modifiedAt from OpenApiSpec where provider = :provider")

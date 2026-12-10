@@ -65,6 +65,27 @@ class OpenApiSpecRepositoryTest extends PostgresDataJpaTestBase {
     }
 
     @Test
+    void testFindApiDocVersions_excludesUndeployedComponents() {
+        final SystemComponent component = createPersistentSystemComponent();
+        openApiSpecRepository.saveAndFlush(createOpenApiSpec(component, "1.2.3"));
+        component.markUndeployed(ZonedDateTime.now());
+        systemRepository.flush();
+
+        assertThat(openApiSpecRepository.getApiDocVersions()).isEmpty();
+    }
+
+    @Test
+    void testFindApiDocVersions_includesRedeployedComponent() {
+        final SystemComponent component = createPersistentSystemComponent();
+        openApiSpecRepository.saveAndFlush(createOpenApiSpec(component, "1.2.3"));
+        component.markUndeployed(ZonedDateTime.now());
+        component.markDeployed();
+        systemRepository.flush();
+
+        assertThat(openApiSpecRepository.getApiDocVersions()).hasSize(1);
+    }
+
+    @Test
     void testFindApiDocVersion_found() {
         final String version = "1.2.3";
         final SystemComponent component = createPersistentSystemComponent();

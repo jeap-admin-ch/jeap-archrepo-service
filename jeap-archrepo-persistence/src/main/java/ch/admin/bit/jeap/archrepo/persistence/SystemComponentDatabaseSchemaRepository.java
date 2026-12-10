@@ -15,7 +15,7 @@ public interface SystemComponentDatabaseSchemaRepository extends JpaRepository<S
 
     Optional<SystemComponentDatabaseSchema> findBySystemComponent(SystemComponent systemComponent);
 
-    @Query("select s.system.name as system, s.systemComponent.name as component, s.schemaVersion as version from SystemComponentDatabaseSchema s")
+    @Query("select s.system.name as system, s.systemComponent.name as component, s.schemaVersion as version from SystemComponentDatabaseSchema s where s.systemComponent.undeployed = false")
     List<DatabaseSchemaVersion> getDatabaseSchemaVersions();
 
     @Query("""

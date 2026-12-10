@@ -82,6 +82,42 @@ class SystemComponentDatabaseSchemaRepositoryTest extends PostgresDataJpaTestBas
         assertDatabaseSchemaVersion(apiDocVersions.stream().filter(v -> v.getComponent().equalsIgnoreCase(name2)).findFirst().get(), "sys2", name2, version2);
     }
 
+    @Test
+    void testGetDatabaseSchemaVersions_excludesUndeployedComponents() {
+        final SystemComponent component = createPersistentSystemComponent();
+        repository.saveAndFlush(createSystemComponentDatabaseSchema(component, SCHEMA_VERSION, SERIALIZED_SCHEMA));
+        component.markUndeployed(ZonedDateTime.now());
+        systemRepository.flush();
+
+        assertThat(repository.getDatabaseSchemaVersions()).isEmpty();
+    }
+
+    @Test
+    void testGetDatabaseSchemaVersions_keepsDeployedComponentsNextToUndeployedOnes() {
+        final SystemComponent deployed = createPersistentSystemComponent("sys1", "deployed");
+        final SystemComponent undeployed = createPersistentSystemComponent("sys2", "undeployed");
+        repository.saveAndFlush(createSystemComponentDatabaseSchema(deployed, "1.0.0", SERIALIZED_SCHEMA));
+        repository.saveAndFlush(createSystemComponentDatabaseSchema(undeployed, "2.0.0", SERIALIZED_SCHEMA));
+        undeployed.markUndeployed(ZonedDateTime.now());
+        systemRepository.flush();
+
+        List<DatabaseSchemaVersion> versions = repository.getDatabaseSchemaVersions();
+
+        assertThat(versions).hasSize(1);
+        assertDatabaseSchemaVersion(versions.getFirst(), "sys1", "deployed", "1.0.0");
+    }
+
+    @Test
+    void testGetDatabaseSchemaVersions_includesRedeployedComponent() {
+        final SystemComponent component = createPersistentSystemComponent();
+        repository.saveAndFlush(createSystemComponentDatabaseSchema(component, SCHEMA_VERSION, SERIALIZED_SCHEMA));
+        component.markUndeployed(ZonedDateTime.now());
+        component.markDeployed();
+        systemRepository.flush();
+
+        assertThat(repository.getDatabaseSchemaVersions()).hasSize(1);
+    }
+
     private void assertDatabaseSchemaVersion(DatabaseSchemaVersion databaseSchemaVersion, String system, String name, String version) {
         assertThat(databaseSchemaVersion.getSystem()).isEqualTo(system);
         assertThat(databaseSchemaVersion.getComponent()).isEqualTo(name);
